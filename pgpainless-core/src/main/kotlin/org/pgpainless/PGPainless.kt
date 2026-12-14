@@ -134,8 +134,8 @@ class PGPainless(
      * @return [KeyRingBuilder] api
      */
     @JvmOverloads
-    fun buildKey(version: OpenPGPKeyVersion = OpenPGPKeyVersion.v4): KeyRingBuilder =
-        KeyRingBuilder(version, this)
+    fun buildKey(version: OpenPGPKeyVersion = OpenPGPKeyVersion.v4, referenceTime: Date = Date()): KeyRingBuilder =
+        KeyRingBuilder(version, referenceTime, this)
 
     /**
      * Build a fresh, custom [OpenPGPKey] using BCs new API.

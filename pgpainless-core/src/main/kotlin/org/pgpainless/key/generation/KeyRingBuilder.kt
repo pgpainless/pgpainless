@@ -26,14 +26,18 @@ import org.pgpainless.signature.subpackets.SignatureSubpackets
 import org.pgpainless.signature.subpackets.SignatureSubpacketsHelper
 import org.pgpainless.util.Passphrase
 
-class KeyRingBuilder(private val version: OpenPGPKeyVersion, private val api: PGPainless) :
-    KeyRingBuilderInterface<KeyRingBuilder> {
+class KeyRingBuilder(
+    private val version: OpenPGPKeyVersion,
+    private val referenceTime: Date = Date(),
+    private val api: PGPainless
+) : KeyRingBuilderInterface<KeyRingBuilder> {
+    constructor(version: OpenPGPKeyVersion, api: PGPainless) : this(version, Date(), api)
 
     private var primaryKeySpec: KeySpec? = null
     private val subKeySpecs = mutableListOf<KeySpec>()
     private val userIds = mutableMapOf<String, SelfSignatureSubpackets.Callback?>()
     private var passphrase = Passphrase.emptyPassphrase()
-    private var expirationDate: Date? = Date(System.currentTimeMillis() + (5 * MILLIS_IN_YEAR))
+    private var expirationDate: Date? = Date(referenceTime.time + (5 * MILLIS_IN_YEAR))
     private var algorithmSuite: AlgorithmSuite = api.algorithmPolicy.keyGenerationAlgorithmSuite
 
     override fun withPreferences(preferences: AlgorithmSuite): KeyRingBuilder = apply {
@@ -61,7 +65,7 @@ class KeyRingBuilder(private val version: OpenPGPKeyVersion, private val api: PG
     override fun setExpirationDate(expirationDate: Date?): KeyRingBuilder = apply {
         this.expirationDate =
             expirationDate?.let {
-                require(Date() < expirationDate) { "Expiration date must be in the future." }
+                require(referenceTime < expirationDate) { "Expiration date must be in the future." }
                 expirationDate
             }
     }
@@ -91,7 +95,12 @@ class KeyRingBuilder(private val version: OpenPGPKeyVersion, private val api: PG
 
         // generate primary key
         requireNotNull(primaryKeySpec) { "Primary Key spec required." }
-        val certKey = generateKeyPair(primaryKeySpec!!, version, api.implementation)
+        val certKey =
+            generateKeyPair(
+                primaryKeySpec!!,
+                version,
+                api.implementation,
+                primaryKeySpec!!.keyCreationDate ?: referenceTime)
 
         val secretKeyEncryptor = buildSecretKeyEncryptor(certKey.publicKey)
         val secretKeyDecryptor = buildSecretKeyDecryptor()
@@ -103,7 +112,7 @@ class KeyRingBuilder(private val version: OpenPGPKeyVersion, private val api: PG
 
         val hashedSignatureSubpackets: SignatureSubpackets =
             SignatureSubpackets.createHashedSubpackets(certKey.publicKey).apply {
-                primaryKeySpec!!.keyCreationDate?.let { setSignatureCreationTime(it) }
+                setSignatureCreationTime(referenceTime)
                 setKeyFlags(primaryKeySpec!!.keyFlags)
                 (primaryKeySpec!!.preferredHashAlgorithmsOverride ?: algorithmSuite.hashAlgorithms)
                     ?.let { setPreferredHashAlgorithms(it) }
@@ -183,11 +192,14 @@ class KeyRingBuilder(private val version: OpenPGPKeyVersion, private val api: PG
 
     private fun addSubKeys(primaryKey: PGPKeyPair, ringGenerator: PGPKeyRingGenerator) {
         for (subKeySpec in subKeySpecs) {
-            val subKey = generateKeyPair(subKeySpec, version, api.implementation)
-            val creationTime = subKeySpec.keyCreationDate ?: Date()
+            val creationTime = subKeySpec.keyCreationDate ?: referenceTime
+            require(referenceTime >= creationTime) {
+                "Key creation time MUST NOT be in the future, relative to reference time."
+            }
+            val subKey = generateKeyPair(subKeySpec, version, api.implementation, creationTime)
             val hashedSignatureSubpackets: SignatureSubpackets =
                 SignatureSubpackets.createHashedSubpackets(primaryKey.publicKey).apply {
-                    setSignatureCreationTime(creationTime)
+                    setSignatureCreationTime(referenceTime)
                     setKeyFlags(subKeySpec.keyFlags)
                     subKeySpec.preferredHashAlgorithmsOverride?.let {
                         setPreferredHashAlgorithms(it)
@@ -209,7 +221,7 @@ class KeyRingBuilder(private val version: OpenPGPKeyVersion, private val api: PG
             try {
                 hashedSubpackets =
                     addPrimaryKeyBindingSignatureIfNecessary(
-                        primaryKey, subKey, hashedSubpackets, creationTime)
+                        primaryKey, subKey, hashedSubpackets, referenceTime)
             } catch (e: IOException) {
                 throw PGPException(
                     "Exception while adding primary key binding signature to signing subkey.", e)

@@ -264,7 +264,9 @@ class SecretKeyRingEditor(
         protector: SecretKeyRingProtector
     ): SecretKeyRingEditorInterface {
         val version = OpenPGPKeyVersion.from(key.primarySecretKey.version)
-        val keyPair = KeyRingBuilder.generateKeyPair(keySpec, version, api.implementation)
+        val keyPair =
+            KeyRingBuilder.generateKeyPair(
+                keySpec, version, api.implementation, keySpec.keyCreationDate ?: referenceTime)
         val subkeyProtector =
             PasswordBasedSecretKeyRingProtector.forKeyId(keyPair.keyIdentifier, subkeyPassphrase)
         val keyFlags = keySpec.keyFlags.toMutableList()
