@@ -4,6 +4,7 @@
 
 package org.pgpainless.signature.consumer
 
+import org.bouncycastle.bcpg.KeyIdentifier
 import org.bouncycastle.openpgp.PGPOnePassSignature
 import org.bouncycastle.openpgp.PGPSignature
 import org.bouncycastle.openpgp.api.OpenPGPCertificate
@@ -13,12 +14,13 @@ import org.bouncycastle.openpgp.api.OpenPGPCertificate
  * destined to verify the signature.
  *
  * @param onePassSignature the one-pass-signature packet
- * @param verificationKeys certificate containing the signing subkey
+ * @param verificationCert certificate containing the signing subkey
  */
 data class OnePassSignatureCheck(
     val onePassSignature: PGPOnePassSignature,
-    val verificationKeys: OpenPGPCertificate
+    val verificationKey: OpenPGPCertificate.OpenPGPComponentKey,
+    val verificationCert: OpenPGPCertificate = verificationKey.certificate
 ) {
-
+    val keyIdentifier: KeyIdentifier = verificationKey.keyIdentifier
     var signature: PGPSignature? = null
 }

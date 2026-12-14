@@ -913,7 +913,7 @@ class OpenPgpMessageInputStream(
             if (certificate != null) {
                 val publicKey = certificate.getSigningKeyFor(signature)
                 if (publicKey != null) {
-                    val ops = OnePassSignatureCheck(signature, certificate)
+                    val ops = OnePassSignatureCheck(signature, publicKey)
                     initialize(signature, publicKey.pgpPublicKey)
                     onePassSignatures.add(ops)
                     literalOPS.add(ops)
@@ -927,8 +927,7 @@ class OpenPgpMessageInputStream(
         fun addCorrespondingOnePassSignature(signature: PGPSignature, layer: Layer) {
             var found = false
             for (check in onePassSignatures.reversed()) {
-                if (!KeyIdentifier.matches(
-                    signature.keyIdentifiers, check.onePassSignature.keyIdentifier, true)) {
+                if (!KeyIdentifier.matches(signature.keyIdentifiers, check.keyIdentifier, true)) {
                     continue
                 }
                 found = true
@@ -938,9 +937,7 @@ class OpenPgpMessageInputStream(
                 }
                 check.signature = signature
 
-                val documentSignature =
-                    OpenPGPDocumentSignature(
-                        signature, check.verificationKeys.getSigningKeyFor(signature))
+                val documentSignature = OpenPGPDocumentSignature(signature, check.verificationKey)
                 val verification = SignatureVerification(documentSignature)
 
                 try {
