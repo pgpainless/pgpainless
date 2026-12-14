@@ -209,7 +209,9 @@ class OpenPGPKeyUpdater(
     }
 
     fun finish(): OpenPGPKey {
-        return keyEditor.done()
+        key = keyEditor.done()
+        key = OpenPGPKey(key.pgpSecretKeyRing, api.implementation, PolicyAdapter(policy))
+        return key
     }
 
     companion object {
