@@ -21,8 +21,9 @@ currently being supported with security updates.
 
 ## Reporting a Vulnerability
 
-If you find a security relevant vulnerability inside PGPainless, please let me know!
-[Here](https://keyoxide.org/7F9116FEA90A5983936C7CFAA027DB2F3E1E118A) you can find my OpenPGP key to email me confidentially.
+If you find a security issue in PGPainless, please report it to the [bug tracker](https://github.com/pgpainless/pgpainless/issues).
+Please include a (failing) minimal JUnit test as a reproducer, which can be included as regression test for the patch.
+On top of that it helps me massively if you also include a ready-to-merge patch! <3
 
 Valid security issues will be fixed ASAP.
 
