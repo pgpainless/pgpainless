@@ -13,6 +13,7 @@ import org.pgpainless.exception.WrongPassphraseException
 import org.pgpainless.key.protection.SecretKeyRingProtector
 import org.pgpainless.key.protection.UnlockSecretKey
 import org.pgpainless.key.protection.fixes.S2KUsageFix.Companion.replaceUsageChecksumWithUsageSha1
+import org.pgpainless.key.util.KeyRingUtils
 import org.pgpainless.policy.Policy
 
 /**
@@ -49,6 +50,7 @@ class S2KUsageFix {
             policy: Policy
         ): PGPSecretKeyRing {
             val digestCalculator = implementation.checksumCalculator()
+            val extraPubKeys = keys.extraPublicKeys.asSequence().toList()
             val keyList = mutableListOf<PGPSecretKey>()
             for (key in keys) {
                 // CHECKSUM is not recommended
@@ -86,7 +88,7 @@ class S2KUsageFix {
                         protector.getEncryptor(key.publicKey))
                 keyList.add(fixedKey)
             }
-            return PGPSecretKeyRing(keyList)
+            return KeyRingUtils.secretKeyRing(keyList, extraPubKeys)
         }
     }
 }

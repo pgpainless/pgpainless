@@ -429,6 +429,7 @@ class KeyRingUtils {
             val changedKeys = mutableListOf<PGPSecretKey>()
             val missingPassphrases = mutableSetOf<SubkeyIdentifier>()
 
+            val pubkeys = secretKeys.extraPublicKeys.asSequence().toList()
             secretKeys.secretKeys.asSequence().forEach {
                 if (keyId == null || it.keyIdentifier.matchesExplicit(keyId)) {
                     try {
@@ -446,8 +447,9 @@ class KeyRingUtils {
                 throw MissingPassphraseException(missingPassphrases)
             }
 
-            return s2kUsageFixIfNecessary(
-                PGPSecretKeyRing(changedKeys), newProtector, implementation, policy)
+            val changedSecretKeys = secretKeyRing(changedKeys, pubkeys)
+
+            return s2kUsageFixIfNecessary(changedSecretKeys, newProtector, implementation, policy)
         }
 
         @JvmStatic
@@ -485,6 +487,18 @@ class KeyRingUtils {
                     secretKeys, protector, true, implementation, policy)
             }
             return secretKeys
+        }
+
+        @JvmStatic
+        fun secretKeyRing(
+            secretKeys: List<PGPSecretKey>,
+            extraPublicKeys: List<PGPPublicKey>
+        ): PGPSecretKeyRing {
+            var keyRing = PGPSecretKeyRing(secretKeys)
+            for (pubKey in extraPublicKeys) {
+                keyRing = PGPSecretKeyRing.insertOrReplacePublicKey(keyRing, pubKey)
+            }
+            return keyRing
         }
     }
 }

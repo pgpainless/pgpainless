@@ -14,6 +14,7 @@ import org.bouncycastle.openpgp.PGPSecretKeyRing
 import org.bouncycastle.openpgp.api.OpenPGPKey
 import org.gnupg.GnuPGDummyKeyUtil.KeyFilter
 import org.pgpainless.key.SubkeyIdentifier
+import org.pgpainless.key.util.KeyRingUtils
 
 /**
  * This class can be used to remove private keys from secret software-keys by replacing them with
@@ -109,10 +110,11 @@ class GnuPGDummyKeyUtil private constructor() {
             serial: ByteArray?,
             filter: KeyFilter
         ): PGPSecretKeyRing {
+            val extraPubKeys = keys.extraPublicKeys.asSequence().toList()
             val encodedSerial: ByteArray? = serial?.let { encodeSerial(it) }
             val s2k: S2K = extensionToS2K(extension)
 
-            return PGPSecretKeyRing(
+            return KeyRingUtils.secretKeyRing(
                 keys
                     .map {
                         if (!filter.filter(it.keyIdentifier)) {
@@ -142,7 +144,8 @@ class GnuPGDummyKeyUtil private constructor() {
                             PGPSecretKey(keyPacket, it.publicKey)
                         }
                     }
-                    .toList())
+                    .toList(),
+                extraPubKeys)
         }
 
         private fun encodeSerial(serial: ByteArray): ByteArray {
