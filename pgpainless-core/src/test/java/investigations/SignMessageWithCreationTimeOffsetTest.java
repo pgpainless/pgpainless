@@ -46,7 +46,7 @@ public class SignMessageWithCreationTimeOffsetTest {
         EncryptionStream encOut = api.generateMessage()
                 .onOutputStream(bOut)
                 .withOptions(ProducerOptions.sign(
-                        SigningOptions.get()
+                        SigningOptions.get(api)
                                 .addInlineSignature(
                                         SecretKeyRingProtector.unprotectedKeys(),
                                         key,
@@ -66,7 +66,7 @@ public class SignMessageWithCreationTimeOffsetTest {
         ByteArrayInputStream bIn = new ByteArrayInputStream(bOut.toByteArray());
         DecryptionStream decIn = api.processMessage()
                 .onInputStream(bIn)
-                .withOptions(ConsumerOptions.get()
+                .withOptions(ConsumerOptions.get(api)
                         .addVerificationCert(key.toCertificate()));
 
         Streams.drain(decIn); // Or pipeAll to plaintext out
@@ -87,7 +87,7 @@ public class SignMessageWithCreationTimeOffsetTest {
         ByteArrayOutputStream bOut = new ByteArrayOutputStream();
         EncryptionStream encOut = api.generateMessage()
                 .onOutputStream(bOut)
-                .withOptions(ProducerOptions.sign(SigningOptions.get()
+                .withOptions(ProducerOptions.sign(SigningOptions.get(api)
                         .addInlineSignature(SecretKeyRingProtector.unprotectedKeys(), key, null, DocumentSignatureType.BINARY_DOCUMENT, new BaseSignatureSubpackets.Callback() {
                             @Override
                             public void modifyHashedSubpackets(@NotNull BaseSignatureSubpackets hashedSubpackets) {
@@ -101,7 +101,7 @@ public class SignMessageWithCreationTimeOffsetTest {
         ByteArrayInputStream bIn = new ByteArrayInputStream(bOut.toByteArray());
         DecryptionStream decIn = api.processMessage()
                 .onInputStream(bIn)
-                .withOptions(ConsumerOptions.get()
+                .withOptions(ConsumerOptions.get(api)
                         .addVerificationCert(key.toCertificate()));
 
         Streams.drain(decIn);
@@ -114,7 +114,7 @@ public class SignMessageWithCreationTimeOffsetTest {
         bIn = new ByteArrayInputStream(bOut.toByteArray());
         decIn = api.processMessage()
                 .onInputStream(bIn)
-                .withOptions(ConsumerOptions.get()
+                .withOptions(ConsumerOptions.get(api)
                         .verifyNotAfter(inOneHour) // is set to 'now' by default, so to allow verifying future sigs, we need to adjust
                         .addVerificationCert(key.toCertificate()));
 
