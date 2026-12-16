@@ -17,6 +17,7 @@ import org.bouncycastle.openpgp.PGPOnePassSignature
 import org.bouncycastle.openpgp.PGPPadding
 import org.bouncycastle.openpgp.PGPSignature
 import org.pgpainless.algorithm.OpenPgpPacket
+import org.pgpainless.exception.MalformedOpenPgpMessageException
 
 /**
  * Since we need to update signatures with data from the underlying stream, this class is used to
@@ -43,7 +44,13 @@ class TeeBCPGInputStream(inputStream: BCPGInputStream, outputStream: OutputStrea
 
     fun nextPacketTag(): OpenPgpPacket? {
         return packetInputStream.nextPacketTag().let {
-            if (it == -1) null else OpenPgpPacket.requireFromTag(it)
+            if (it == -1) null
+            else
+                try {
+                    OpenPgpPacket.requireFromTag(it)
+                } catch (e: NoSuchElementException) {
+                    throw MalformedOpenPgpMessageException("Unknown packet encountered: $it")
+                }
         }
     }
 
