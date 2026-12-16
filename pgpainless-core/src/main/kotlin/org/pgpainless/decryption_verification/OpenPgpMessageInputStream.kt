@@ -501,11 +501,11 @@ class OpenPgpMessageInputStream(
     ): EncryptedData {
         try {
             val encryptedData = esksAndData.toEncryptedData(sessionKey, layerMetadata.depth + 1)
-            throwIfUnacceptable(encryptedData.mechanism)
             val decryptorFactory =
                 api.implementation.sessionKeyDataDecryptorFactory(
                     PGPSessionKey(sessionKey.algorithm.algorithmId, sessionKey.key))
             val esk = esksAndData.toSessionKeyEncryptedData(quickCheck)
+            throwIfUnacceptable(encryptedData.mechanism)
             val decrypted = esk.getDataStream(decryptorFactory)
             encryptedData.sessionKey = sessionKey
             encryptedData.addRecipients(
