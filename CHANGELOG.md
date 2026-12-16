@@ -5,6 +5,17 @@ SPDX-License-Identifier: CC0-1.0
 
 # PGPainless Changelog
 
+## 2.1.0-SNAPSHOT
+- Remove methods marked for deprecation in `2.1`
+- Improve resilience against ZIP bombs
+- Fix `changePassphrase()` silently dropping extra public keys
+- Fix unknown packets throwing `NoSuchElementException`
+- `buildKey()`: Allow user-provided reference time
+- Fix unhashed decoy issuer subpackets from messing with component key validity
+- `KeyRingTemplates`: Properly respect user-provided reference time
+- `OpenPGPKeyUpdater`: Fix issue with policy instance isolation
+- Symmetric decryption: Perform SKESK quick check before applying algorithm policy on faulty algorithm IDs
+
 ## 2.0.5
 - Bump `bcpg-jdk18on` to `1.87`
 - Bump `bcprov-jdk18on` to `1.87`
