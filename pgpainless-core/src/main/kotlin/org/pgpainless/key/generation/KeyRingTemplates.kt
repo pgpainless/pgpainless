@@ -37,7 +37,7 @@ class KeyRingTemplates(
         length: RsaLength,
         passphrase: Passphrase = Passphrase.emptyPassphrase()
     ): OpenPGPKey =
-        api.buildKey(version)
+        api.buildKey(version, creationTime)
             .apply {
                 setPrimaryKey(
                     getBuilder(KeyType.RSA(length), KeyFlag.CERTIFY_OTHER)
@@ -89,7 +89,7 @@ class KeyRingTemplates(
         length: RsaLength,
         passphrase: Passphrase = Passphrase.emptyPassphrase()
     ): OpenPGPKey =
-        api.buildKey(version)
+        api.buildKey(version, creationTime)
             .apply {
                 setPrimaryKey(
                     getBuilder(
@@ -143,7 +143,7 @@ class KeyRingTemplates(
         val encryptionKeyType =
             if (version == OpenPGPKeyVersion.v6) KeyType.X25519()
             else KeyType.XDH_LEGACY(XDHLegacySpec._X25519)
-        return api.buildKey(version)
+        return api.buildKey(version, creationTime)
             .apply {
                 setPrimaryKey(
                     getBuilder(signingKeyType, KeyFlag.CERTIFY_OTHER, KeyFlag.SIGN_DATA)
@@ -196,7 +196,7 @@ class KeyRingTemplates(
         val encryptionKeyType =
             if (version == OpenPGPKeyVersion.v6) KeyType.X25519()
             else KeyType.XDH_LEGACY(XDHLegacySpec._X25519)
-        return api.buildKey(version)
+        return api.buildKey(version, creationTime)
             .apply {
                 setPrimaryKey(
                     getBuilder(signingKeyType, KeyFlag.CERTIFY_OTHER)
