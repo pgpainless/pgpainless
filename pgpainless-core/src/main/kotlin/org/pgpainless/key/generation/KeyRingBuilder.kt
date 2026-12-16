@@ -193,9 +193,6 @@ class KeyRingBuilder(
     private fun addSubKeys(primaryKey: PGPKeyPair, ringGenerator: PGPKeyRingGenerator) {
         for (subKeySpec in subKeySpecs) {
             val creationTime = subKeySpec.keyCreationDate ?: referenceTime
-            require(referenceTime >= creationTime) {
-                "Key creation time MUST NOT be in the future, relative to reference time."
-            }
             val subKey = generateKeyPair(subKeySpec, version, api.implementation, creationTime)
             val hashedSignatureSubpackets: SignatureSubpackets =
                 SignatureSubpackets.createHashedSubpackets(primaryKey.publicKey).apply {
