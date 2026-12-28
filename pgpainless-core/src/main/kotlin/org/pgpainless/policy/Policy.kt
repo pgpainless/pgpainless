@@ -611,7 +611,9 @@ class Policy(
                     keyProtectionSettings,
                     notationRegistry,
                     keyGenerationAlgorithmSuite,
-                    maxDecompressedDataSize)
+                    maxDecompressedDataSize,
+                    maxPacketNestingDepth,
+                    maxPacketsPerLayer)
                 .apply { enableKeyParameterValidation = origin.enableKeyParameterValidation }
     }
 
