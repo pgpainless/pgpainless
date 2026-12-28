@@ -71,7 +71,17 @@ class OpenPGPAnimalSnifferInputStream(input: InputStream, check: Boolean) :
     init {
         mark(MAX_BUFFER_SIZE)
         buffer = ByteArray(MAX_BUFFER_SIZE)
-        bufferLen = read(buffer)
+        val minRead = ARMOR_HEADER.toByteArray().size
+
+        var i = 0
+        do {
+            val r = read(buffer, i, MAX_BUFFER_SIZE - i)
+            if (r == -1) {
+                break
+            }
+            i += r
+        } while (i < minRead)
+        bufferLen = i
         reset()
 
         if (check) {
@@ -157,6 +167,13 @@ class OpenPGPAnimalSnifferInputStream(input: InputStream, check: Boolean) :
     private fun nonExhaustiveParseAndCheckPlausibility(packetIn: BCPGInputStream) {
         val packet = packetIn.readPacket()
         when (packet.packetTag) {
+            PADDING -> {
+                // Padding at the start of a message is not allowed
+                resemblesMessage = false
+                containsOpenPgpPackets = false
+                containsArmorHeader = false
+                return
+            }
             PUBLIC_KEY_ENC_SESSION -> {
                 packet as PublicKeyEncSessionPacket
                 if (PublicKeyAlgorithm.fromId(packet.algorithm) == null) {
@@ -267,7 +284,6 @@ class OpenPGPAnimalSnifferInputStream(input: InputStream, check: Boolean) :
             MOD_DETECTION_CODE, // At the end of SED data - Never found at the start of a stream
             USER_ID, // Never found at the start of a stream
             USER_ATTRIBUTE, // Never found at the start of a stream
-            PADDING, // At the end of messages (optionally padded message) or certificates
             EXPERIMENTAL_1, // experimental
             EXPERIMENTAL_2, // experimental
             EXPERIMENTAL_3, // experimental
