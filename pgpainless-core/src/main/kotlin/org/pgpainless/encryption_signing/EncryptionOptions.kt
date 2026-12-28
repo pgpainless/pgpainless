@@ -194,7 +194,11 @@ private constructor(private val purpose: EncryptionPurpose, private val api: PGP
         }
 
         // Apply selection by user
-        encryptionSubkeys = selector.selectEncryptionSubkeys(encryptionSubkeys)
+        encryptionSubkeys =
+            selector.selectEncryptionSubkeys(encryptionSubkeys).filter {
+                api.algorithmPolicy.publicKeyAlgorithmPolicy.isAcceptable(
+                    it.algorithm, it.pgpPublicKey.bitStrength)
+            }
 
         if (encryptionSubkeys.isEmpty()) {
             throw UnacceptableEncryptionKeyException(cert)

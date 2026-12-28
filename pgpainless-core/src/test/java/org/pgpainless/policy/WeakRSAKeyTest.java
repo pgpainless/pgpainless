@@ -172,14 +172,18 @@ public class WeakRSAKeyTest {
     @Test
     public void encryptDecryptRoundTripWithWeakRSAKey() throws IOException, PGPException {
         PGPainless api = PGPainless.getInstance();
-        OpenPGPKey secretKeys = api.readKey().parseKey(WEAK_RSA_KEY);
+        Policy weakPolicy = Policy.Companion.wildcardPolicy();
+        PGPainless weakApi = new PGPainless(weakPolicy);
+
+        OpenPGPKey secretKeys = weakApi.readKey().parseKey(WEAK_RSA_KEY);
         OpenPGPCertificate publicKeys = secretKeys.toCertificate();
 
+        // Encrypt with weak policy succeeds
         ByteArrayOutputStream encryptOut = new ByteArrayOutputStream();
-        EncryptionOptions encryptionOptions = EncryptionOptions.encryptCommunications(api)
+        EncryptionOptions encryptionOptions = EncryptionOptions.encryptCommunications(weakApi)
                 .addRecipient(publicKeys);
 
-        EncryptionStream encryptionStream = api.generateMessage()
+        EncryptionStream encryptionStream = weakApi.generateMessage()
                 .onOutputStream(encryptOut)
                 .withOptions(ProducerOptions.encrypt(encryptionOptions));
 
@@ -188,14 +192,32 @@ public class WeakRSAKeyTest {
 
         ByteArrayInputStream ciphertextIn = new ByteArrayInputStream(encryptOut.toByteArray());
         ByteArrayOutputStream plaintextOut = new ByteArrayOutputStream();
-        DecryptionStream decryptionStream = api.processMessage()
+        DecryptionStream decryptionStream = weakApi.processMessage()
                 .onInputStream(ciphertextIn)
-                .withOptions(ConsumerOptions.get()
+                .withOptions(ConsumerOptions.get(weakApi)
                         .addDecryptionKey(secretKeys));
         Streams.pipeAll(decryptionStream, plaintextOut);
         decryptionStream.close();
 
         MessageMetadata metadata = decryptionStream.getMetadata();
+        assertTrue(metadata.isEncryptedFor(secretKeys));
+
+        // Encrypt with standard policy fails
+        assertThrows(KeyException.UnacceptableEncryptionKeyException.class, () ->
+                EncryptionOptions.encryptCommunications(api).addRecipient(publicKeys));
+
+        // Decrypt with standard policy still succeeds as keys are user-provided and we need to handle
+        // legacy message decryption. TODO: How/when to reject weak decryption keys?
+        ciphertextIn = new ByteArrayInputStream(encryptOut.toByteArray());
+        plaintextOut = new ByteArrayOutputStream();
+        decryptionStream = api.processMessage()
+                .onInputStream(ciphertextIn)
+                .withOptions(ConsumerOptions.get(api)
+                        .addDecryptionKey(secretKeys));
+        Streams.pipeAll(decryptionStream, plaintextOut);
+        decryptionStream.close();
+
+        metadata = decryptionStream.getMetadata();
         assertTrue(metadata.isEncryptedFor(secretKeys));
     }
 }
