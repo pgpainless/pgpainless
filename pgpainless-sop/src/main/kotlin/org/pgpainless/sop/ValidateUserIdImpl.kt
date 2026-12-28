@@ -9,6 +9,7 @@ import java.util.*
 import openpgp.anyOrElse
 import org.bouncycastle.openpgp.api.OpenPGPCertificate
 import org.pgpainless.PGPainless
+import org.pgpainless.key.util.UserId
 import sop.exception.SOPGPException
 import sop.operation.ValidateUserId
 
@@ -29,16 +30,22 @@ class ValidateUserIdImpl(private val api: PGPainless) : ValidateUserId {
         requireNotNull(userId) { "Missing parameter USERID" }
 
         return api.readKey().parseCertificates(certs).all { cert ->
-            val matchingUserIds =
-                cert.allUserIds
-                    .filter {
-                        if (addSpecOnly) it.userId.contains("<$userId>")
-                        else it.userId.equals(userId)
+            val allUserIds = cert.allUserIds
+            val matchingUserIds = allUserIds.filter {
+                if (addSpecOnly)
+                    try {
+                        UserId.parse(it.userId).email?.equals(userId) ?: false
+                    } catch (e: IllegalArgumentException) {
+                        false
                     }
-                    .ifEmpty {
-                        throw SOPGPException.CertUserIdNoMatch(
-                            "${cert.keyIdentifier} does not carry user-id ${if (addSpecOnly) "containing '<$userId>'" else "'${userId}'"}")
-                    }
+                else it.userId.equals(userId)
+            }
+
+            if (matchingUserIds.isEmpty()) {
+                throw SOPGPException.CertUserIdNoMatch(
+                    "${cert.keyIdentifier} does not carry user-id ${if (addSpecOnly) "with address '<$userId>'" else "'${userId}'"}"
+                )
+            }
 
             // Succeed if and only if all OpenPGP certificates on standard input (certs)
             // are correctly bound by at least one valid signature from one authority
