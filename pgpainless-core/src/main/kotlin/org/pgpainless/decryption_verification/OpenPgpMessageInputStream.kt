@@ -948,7 +948,8 @@ class OpenPgpMessageInputStream(
                         throw SignatureValidationException("Incorrect OnePassSignature.")
                     } else {
                         if (!documentSignature.isValid(api.implementation.policy()) ||
-                            !documentSignature.isEffectiveAt(options.getVerifyNotAfter())) {
+                            (options.getVerifyNotAfter() != null &&
+                                !documentSignature.isEffectiveAt(options.getVerifyNotAfter()))) {
                             throw SignatureValidationException("Invalid OnePassSignature.")
                         } else {
                             layer.addVerifiedOnePassSignature(verification)
@@ -1069,7 +1070,8 @@ class OpenPgpMessageInputStream(
                     if (!detached.verify()) {
                         throw SignatureValidationException("Incorrect detached signature.")
                     } else if (!detached.isValid(api.implementation.policy()) ||
-                        !detached.isEffectiveAt(options.getVerifyNotAfter())) {
+                        (options.getVerifyNotAfter() != null &&
+                            !detached.isEffectiveAt(options.getVerifyNotAfter()))) {
                         throw SignatureValidationException("Detached signature is not valid.")
                     } else {
                         layer.addVerifiedDetachedSignature(verification)
@@ -1092,7 +1094,8 @@ class OpenPgpMessageInputStream(
                         throw SignatureValidationException("Incorrect prepended signature.")
                     }
                     if (!prepended.isValid(api.implementation.policy()) ||
-                        !prepended.isEffectiveAt(options.getVerifyNotAfter())) {
+                        (options.getVerifyNotAfter() != null &&
+                            !prepended.isEffectiveAt(options.getVerifyNotAfter()))) {
                         throw SignatureValidationException("Invalid prepended signature.")
                     } else {
                         layer.addVerifiedPrependedSignature(verification)
